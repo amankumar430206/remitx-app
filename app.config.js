@@ -31,6 +31,7 @@ const variant = APP_VARIANTS[ENV] ?? APP_VARIANTS.development
 
 export default {
   expo: {
+    owner: 'ybrut-softwares',
     name: variant.name,
     slug: 'remitx',
     version: '1.0.0',
