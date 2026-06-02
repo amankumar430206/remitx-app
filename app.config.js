@@ -37,6 +37,7 @@ export default {
     version: '1.0.0',
     scheme: 'remitx',
     orientation: 'portrait',
+    jsEngine: 'hermes',
     icon: './assets/icon.png',
     userInterfaceStyle: 'dark',
     splash: {
@@ -44,7 +45,7 @@ export default {
       resizeMode: 'contain',
       backgroundColor: '#0A0E1A',
     },
-    assetBundlePatterns: ['**/*'],
+    assetBundlePatterns: ['assets/**'],
     ios: {
       supportsTablet: false,
       bundleIdentifier: variant.bundleId,
@@ -62,6 +63,7 @@ export default {
       },
       package: variant.package,
       permissions: ['USE_BIOMETRIC', 'USE_FINGERPRINT', 'CAMERA'],
+      enableProguardInRelease: true,
     },
     plugins: [
       [

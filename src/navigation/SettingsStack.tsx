@@ -8,7 +8,11 @@ import { BeneficiaryList } from '@/screens/Beneficiaries/BeneficiaryList'
 import { BeneficiaryNew } from '@/screens/Beneficiaries/BeneficiaryNew'
 import { BeneficiaryDetail } from '@/screens/Beneficiaries/BeneficiaryDetail'
 import { AIAssistant } from '@/screens/AIAssistant'
-import { NetworkInspector } from '@/screens/Dev/NetworkInspector'
+
+// Conditional require lets Metro dead-code-eliminate this from production bundles
+const NetworkInspector: React.ComponentType | null = __DEV__
+  ? (require('@/screens/Dev/NetworkInspector') as { NetworkInspector: React.ComponentType }).NetworkInspector
+  : null
 
 export type SettingsStackParamList = {
   Profile: undefined
@@ -39,7 +43,9 @@ export function SettingsStack() {
       <Stack.Screen name="BeneficiaryNew" component={BeneficiaryNew} />
       <Stack.Screen name="BeneficiaryDetail" component={BeneficiaryDetail} />
       <Stack.Screen name="AIAssistant" component={AIAssistant} />
-      {__DEV__ && <Stack.Screen name="NetworkInspector" component={NetworkInspector} />}
+      {__DEV__ && NetworkInspector != null && (
+        <Stack.Screen name="NetworkInspector" component={NetworkInspector} />
+      )}
     </Stack.Navigator>
   )
 }
