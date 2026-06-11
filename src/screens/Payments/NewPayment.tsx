@@ -284,47 +284,148 @@ export function NewPayment({ onClose }: Props) {
     const mins = Math.floor(countdown / 60)
     const secs = countdown % 60
     const urgentTimer = countdown < 30
+    const beneInitial = selectedBene?.name?.[0]?.toUpperCase() ?? '?'
+    const beneColor = currencyColor(selectedBene?.currency ?? 'USD')
 
-    const reviewRows = [
-      { label: 'Recipient', value: selectedBene?.name ?? '' },
-      { label: 'Bank', value: selectedBene?.bank_name ?? selectedBene?.country_code ?? '' },
-      { label: 'Transfer amount', value: formatMoney(amount, 'USD') },
-      ...(feePreview ? [{ label: 'Transfer fee', value: feeLabel ?? '—', isFee: true }] : []),
-      ...(totalDebit ? [{ label: 'Total debit', value: totalDebit, isTotal: true }] : []),
-      { label: 'They receive', value: formatMoney(quote.toAmount, quote.to) },
-      { label: 'Exchange rate', value: `1 USD = ${parseFloat(quote.rate).toFixed(4)} ${quote.to}` },
-      { label: 'Purpose', value: purposeCode },
-      ...(note ? [{ label: 'Note', value: note }] : []),
+    const detailRows: Array<{ icon: string; label: string; value: string; valueColor?: string; highlight?: boolean }> = [
+      ...(feePreview ? [{
+        icon: 'receipt-outline',
+        label: 'Transfer fee',
+        value: feeLabel ?? '—',
+        valueColor: parseFloat(feePreview.feeAmount) === 0 ? colors.success : undefined,
+      }] : []),
+      ...(totalDebit ? [{
+        icon: 'wallet-outline',
+        label: 'Total debit',
+        value: totalDebit,
+        highlight: true,
+      }] : []),
+      { icon: 'briefcase-outline', label: 'Purpose', value: purposeCode },
+      ...(note ? [{ icon: 'document-text-outline', label: 'Note', value: note }] : []),
     ]
 
     return (
       <SafeAreaView style={styles.safe}>
         <ScreenHeader title="New Payment" subtitle="Step 3 of 3 — Review & confirm" onBack={() => { setStep('amount'); setQuote(null); setFeePreview(null) }} />
         <StepBar current={2} />
-        <ScrollView contentContainerStyle={styles.scroll}>
-          {/* FX countdown */}
-          <View style={[styles.timerBanner, urgentTimer && styles.timerBannerUrgent]}>
-            <Ionicons name="time-outline" size={16} color={urgentTimer ? colors.danger : colors.warning} />
-            <Text style={[styles.timerText, urgentTimer && styles.timerTextUrgent]}>
+        <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+
+          {/* FX Rate countdown */}
+          <View style={[styles.timerPill, urgentTimer && styles.timerPillUrgent]}>
+            <Ionicons name="time-outline" size={14} color={urgentTimer ? colors.danger : colors.warning} />
+            <Text style={[styles.timerPillText, urgentTimer && styles.timerPillTextUrgent]}>
               Rate expires in {mins}:{String(secs).padStart(2, '0')}
             </Text>
+            {urgentTimer && (
+              <View style={styles.timerUrgentDot} />
+            )}
           </View>
 
-          <Card style={styles.reviewCard}>
-            {reviewRows.map(({ label, value, isFee, isTotal }) => (
-              <View key={label} style={[styles.reviewRow, isTotal && styles.reviewRowTotal]}>
-                <Text style={[styles.reviewLabel, isTotal && styles.reviewLabelTotal]}>{label}</Text>
-                <Text style={[
-                  styles.reviewValue,
-                  isFee && { color: colors.success },
-                  isTotal && styles.reviewValueTotal,
-                ]}>{value}</Text>
+          {/* Transfer hero */}
+          <LinearGradient
+            colors={['#1a1d3a', '#111827']}
+            style={styles.heroCard}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          >
+            <View style={styles.heroSide}>
+              <Text style={styles.heroDirectionLabel}>You send</Text>
+              <Text style={styles.heroAmount}>{formatMoney(amount, 'USD')}</Text>
+              <View style={styles.heroCurrencyPill}>
+                <Text style={styles.heroCurrencyText}>USD</Text>
               </View>
-            ))}
+            </View>
+
+            <View style={styles.heroCenter}>
+              <LinearGradient
+                colors={[colors.primary, colors.primaryDark]}
+                style={styles.heroArrowCircle}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+              >
+                <Ionicons name="arrow-forward" size={20} color={colors.white} />
+              </LinearGradient>
+              <View style={styles.rateTagWrap}>
+                <Text style={styles.rateTag}>
+                  1 USD = {parseFloat(quote.rate).toFixed(4)} {quote.to}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.heroSide}>
+              <Text style={styles.heroDirectionLabel}>They receive</Text>
+              <Text style={[styles.heroAmount, { color: colors.success }]}>
+                {formatMoney(quote.toAmount, quote.to)}
+              </Text>
+              <View style={[styles.heroCurrencyPill, { backgroundColor: colors.successFaded }]}>
+                <Text style={[styles.heroCurrencyText, { color: colors.success }]}>{quote.to}</Text>
+              </View>
+            </View>
+          </LinearGradient>
+
+          {/* Recipient */}
+          <Card style={styles.sectionCard}>
+            <Text style={styles.sectionLabel}>RECIPIENT</Text>
+            <View style={styles.recipientRow}>
+              <View style={[styles.recipientAvatar, { backgroundColor: beneColor + '22' }]}>
+                <Text style={[styles.recipientAvatarText, { color: beneColor }]}>{beneInitial}</Text>
+              </View>
+              <View style={styles.recipientMeta}>
+                <Text style={styles.recipientName}>{selectedBene?.name}</Text>
+                <Text style={styles.recipientSub}>
+                  {selectedBene?.bank_name ?? selectedBene?.country_code} · {selectedBene?.currency}
+                </Text>
+              </View>
+              <View style={styles.recipientBadge}>
+                <Ionicons name="checkmark-circle" size={18} color={colors.success} />
+              </View>
+            </View>
           </Card>
 
-          <Button
-            label="Confirm & Send"
+          {/* Detail rows */}
+          {detailRows.length > 0 && (
+            <Card style={styles.sectionCard}>
+              <Text style={styles.sectionLabel}>TRANSFER DETAILS</Text>
+              {detailRows.map(({ icon, label, value, valueColor, highlight }, idx) => (
+                <View
+                  key={label}
+                  style={[
+                    styles.detailRow,
+                    highlight && styles.detailRowHighlight,
+                    idx === detailRows.length - 1 && styles.detailRowLast,
+                  ]}
+                >
+                  <View style={[styles.detailIconWrap, highlight && styles.detailIconWrapHighlight]}>
+                    <Ionicons
+                      name={icon as any}
+                      size={15}
+                      color={highlight ? colors.primary : colors.textMuted}
+                    />
+                  </View>
+                  <Text style={[styles.detailLabel, highlight && styles.detailLabelHighlight]}>
+                    {label}
+                  </Text>
+                  <Text style={[
+                    styles.detailValue,
+                    valueColor ? { color: valueColor } : null,
+                    highlight && styles.detailValueHighlight,
+                  ]}>
+                    {value}
+                  </Text>
+                </View>
+              ))}
+            </Card>
+          )}
+
+          {/* Security note */}
+          <View style={styles.securityNote}>
+            <Ionicons name="shield-checkmark-outline" size={13} color={colors.success} />
+            <Text style={styles.securityText}>End-to-end encrypted · Secured by RemitX</Text>
+          </View>
+
+          {/* Actions */}
+          <TouchableOpacity
+            activeOpacity={0.88}
             onPress={() => {
               if (!sourceAccount) {
                 showAlert('No account', 'You have no active USD account to send from.')
@@ -332,9 +433,26 @@ export function NewPayment({ onClose }: Props) {
               }
               submitMutation.mutate()
             }}
-            loading={submitMutation.isPending}
-            style={styles.actionBtn}
-          />
+            disabled={submitMutation.isPending}
+            style={styles.confirmBtnWrap}
+          >
+            <LinearGradient
+              colors={submitMutation.isPending ? [colors.primaryDark, colors.primaryDark] : ['#6366F1', '#4F46E5']}
+              style={styles.confirmBtn}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+            >
+              {submitMutation.isPending ? (
+                <ActivityIndicator color={colors.white} size="small" />
+              ) : (
+                <>
+                  <Ionicons name="lock-closed" size={17} color={colors.white} />
+                  <Text style={styles.confirmBtnText}>Confirm & Send</Text>
+                </>
+              )}
+            </LinearGradient>
+          </TouchableOpacity>
+
           <Button label="Cancel" variant="ghost" onPress={onClose} style={styles.cancelBtn} />
         </ScrollView>
       </SafeAreaView>
@@ -415,29 +533,101 @@ const createStyles = (c: Colors) => StyleSheet.create({
   purposeChipText: { fontSize: fontSize.sm, color: c.textMuted, fontWeight: '500' },
   purposeChipTextActive: { color: c.white },
 
-  timerBanner: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
-    backgroundColor: c.warningFaded, borderRadius: radius.md,
-    padding: spacing.md, borderWidth: 1, borderColor: c.warning + '44',
+  // Timer pill
+  timerPill: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.xs,
+    alignSelf: 'center',
+    backgroundColor: c.warningFaded, borderRadius: radius.full,
+    paddingVertical: spacing.xs, paddingHorizontal: spacing.md,
+    borderWidth: 1, borderColor: c.warning + '50',
   },
-  timerBannerUrgent: { backgroundColor: c.dangerFaded, borderColor: c.danger + '44' },
-  timerText: { fontSize: fontSize.sm, fontWeight: '600', color: c.warning },
-  timerTextUrgent: { color: c.danger },
+  timerPillUrgent: { backgroundColor: c.dangerFaded, borderColor: c.danger + '50' },
+  timerPillText: { fontSize: fontSize.sm, fontWeight: '700', color: c.warning, letterSpacing: 0.3 },
+  timerPillTextUrgent: { color: c.danger },
+  timerUrgentDot: {
+    width: 6, height: 6, borderRadius: 3, backgroundColor: c.danger, marginLeft: 2,
+  },
 
-  reviewCard: { gap: spacing.sm },
-  reviewRow: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingVertical: spacing.xs, borderBottomWidth: 1, borderBottomColor: c.border,
+  // Transfer hero card
+  heroCard: {
+    flexDirection: 'row', alignItems: 'center',
+    borderRadius: radius.xl, padding: spacing.xl,
+    borderWidth: 1, borderColor: c.borderLight,
+    overflow: 'hidden',
   },
-  reviewRowTotal: {
-    borderBottomWidth: 0, marginTop: spacing.xs,
-    backgroundColor: c.primaryFaded, borderRadius: radius.sm,
-    paddingHorizontal: spacing.sm, paddingVertical: spacing.sm,
+  heroSide: { flex: 1, alignItems: 'center', gap: spacing.xs },
+  heroCenter: { alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
+  heroDirectionLabel: { fontSize: fontSize.xs, fontWeight: '600', color: c.textMuted, textTransform: 'uppercase', letterSpacing: 0.8 },
+  heroAmount: { fontSize: fontSize.xl, fontWeight: '800', color: c.textPrimary, textAlign: 'center' },
+  heroCurrencyPill: {
+    backgroundColor: c.primaryFaded, borderRadius: radius.full,
+    paddingVertical: 3, paddingHorizontal: spacing.sm,
   },
-  reviewLabel: { fontSize: fontSize.sm, color: c.textMuted },
-  reviewLabelTotal: { fontSize: fontSize.sm, fontWeight: '700', color: c.textPrimary },
-  reviewValue: { fontSize: fontSize.sm, fontWeight: '600', color: c.textPrimary, textAlign: 'right', flex: 1, marginLeft: spacing.md },
-  reviewValueTotal: { fontSize: fontSize.base, fontWeight: '800', color: c.primary },
+  heroCurrencyText: { fontSize: fontSize.xs, fontWeight: '700', color: c.primary, letterSpacing: 0.5 },
+  heroArrowCircle: {
+    width: 42, height: 42, borderRadius: 21,
+    alignItems: 'center', justifyContent: 'center',
+    shadowColor: c.primary, shadowOpacity: 0.4, shadowRadius: 8, elevation: 6,
+  },
+  rateTagWrap: {
+    backgroundColor: c.surface, borderRadius: radius.full,
+    paddingVertical: 3, paddingHorizontal: spacing.sm,
+    borderWidth: 1, borderColor: c.border,
+  },
+  rateTag: { fontSize: 10, fontWeight: '600', color: c.textMuted, textAlign: 'center' },
+
+  // Recipient card
+  sectionCard: { gap: spacing.md },
+  sectionLabel: {
+    fontSize: fontSize.xs, fontWeight: '700', color: c.textDisabled,
+    textTransform: 'uppercase', letterSpacing: 1,
+  },
+  recipientRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  recipientAvatar: {
+    width: 46, height: 46, borderRadius: 23,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  recipientAvatarText: { fontSize: fontSize.lg, fontWeight: '800' },
+  recipientMeta: { flex: 1 },
+  recipientName: { fontSize: fontSize.base, fontWeight: '700', color: c.textPrimary },
+  recipientSub: { fontSize: fontSize.sm, color: c.textMuted, marginTop: 2 },
+  recipientBadge: {},
+
+  // Detail rows
+  detailRow: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.md,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: 1, borderBottomColor: c.border,
+  },
+  detailRowHighlight: {
+    backgroundColor: c.primaryFaded, borderRadius: radius.md,
+    paddingHorizontal: spacing.sm, borderBottomWidth: 0, marginTop: spacing.xs,
+  },
+  detailRowLast: { borderBottomWidth: 0 },
+  detailIconWrap: {
+    width: 30, height: 30, borderRadius: radius.sm,
+    backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center',
+  },
+  detailIconWrapHighlight: { backgroundColor: c.primaryFaded },
+  detailLabel: { flex: 1, fontSize: fontSize.sm, color: c.textMuted },
+  detailLabelHighlight: { fontWeight: '700', color: c.textPrimary },
+  detailValue: { fontSize: fontSize.sm, fontWeight: '600', color: c.textPrimary, textAlign: 'right' },
+  detailValueHighlight: { fontSize: fontSize.base, fontWeight: '800', color: c.primary },
+
+  // Security note
+  securityNote: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: spacing.xs,
+  },
+  securityText: { fontSize: fontSize.xs, color: c.textDisabled },
+
+  // Confirm button
+  confirmBtnWrap: { borderRadius: radius.xl, overflow: 'hidden' },
+  confirmBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: spacing.sm, height: 56, borderRadius: radius.xl,
+  },
+  confirmBtnText: { fontSize: fontSize.base, fontWeight: '800', color: c.white, letterSpacing: 0.3 },
 
   actionBtn: { marginTop: spacing.sm },
   cancelBtn: { marginTop: spacing.xs },
