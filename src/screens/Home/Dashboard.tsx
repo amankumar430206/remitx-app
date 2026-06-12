@@ -328,7 +328,7 @@ export function Dashboard() {
                     <TouchableOpacity
                       key={p.id}
                       style={[s.paymentRow, !isLast && s.paymentRowBorder]}
-                      onPress={() => navigation.navigate('Payments', { screen: 'PaymentDetail', params: { payment: p } })}
+                      onPress={() => nav.navigate('Payments', { screen: 'PaymentDetail', params: { payment: p } })}
                       activeOpacity={0.65}
                     >
                       <View style={[s.paymentIcon, { backgroundColor: sc + '15' }]}>
