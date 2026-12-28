@@ -29,6 +29,7 @@
 | Data fetching | @tanstack/react-query | ^5.62.0 |
 | State | zustand | ^4.5.6 |
 | HTTP | axios | ^1.7.9 |
+| Money | big.js | ^6.2.2 |
 | Auth storage | expo-secure-store | ~15.0.8 |
 | Biometrics | expo-local-authentication | ~17.0.8 |
 | Camera | expo-camera | ~17.0.10 |
@@ -137,7 +138,8 @@ remitx-mobile/
         ├── apiError.ts            — Extract error message from Axios error
         ├── color.ts               — lighten, darken, hexToRgba, isValidHex helpers
         ├── format.ts              — Currency/date formatting helpers
-        └── receipt.ts             — HTML receipt generation (uses expo-print + expo-sharing)
+        ├── receipt.ts             — HTML receipt generation (uses expo-print + expo-sharing)
+        └── wallet.ts              — getWalletTotal: all balances in one currency via Big.js; null if a rate is missing
 ```
 
 ---
@@ -319,5 +321,6 @@ Build script: `node scripts/build.js <profile> <platform>`
 
 ## Pending / Known TODOs
 
+- Web and API changes to bring into mobile are tracked in `MOBILE_CHANGES.md`; start there
 - `assets/icon.png` is 102 KB — run `npx expo-optimize` to compress (~50–70% savings)
 - Phase 12A screens to be built (see `../02_PHASES.md` Phase 12A spec)
