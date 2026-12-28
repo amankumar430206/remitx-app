@@ -35,9 +35,12 @@ const PRESETS: { label: string; value: Preset }[] = [
   { label: 'Custom', value: 'custom' },
 ]
 
+// Every status where a payment is waiting on someone
+const AWAITING_STATUSES = ['pending_approval', 'pending_compliance', 'pending_manual_processing']
+
 const STATUS_FILTERS = [
   { label: 'All',        value: '' },
-  { label: 'Pending',    value: 'pending_approval' },
+  { label: 'Pending',    value: 'pending' },
   { label: 'Processing', value: 'processing' },
   { label: 'Completed',  value: 'completed' },
   { label: 'Rejected',   value: 'rejected' },
@@ -152,22 +155,26 @@ export function PaymentHistory() {
   // ── Derived filter params ──
   const queryParams = useMemo(() => ({
     limit: 100,
-    status:  statusFilter || undefined,
     from:    dateRange.from ? toIso(dateRange.from) : undefined,
     to:      dateRange.to   ? toIso(dateRange.to)   : undefined,
-  }), [statusFilter, dateRange])
+  }), [dateRange])
 
   const isFiltered = preset !== '30d' || !!statusFilter || !!activeStatFilter
 
   // ── Query ──
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['payments', queryParams],
-    queryFn: () => paymentsApi.list(queryParams).then((r) => r.data.data),
+    queryKey: ['payments', queryParams, statusFilter],
+    queryFn: async () => {
+      // The API filters by one status at a time, so "Pending" asks for each and merges
+      const statuses = statusFilter === 'pending' ? AWAITING_STATUSES : [statusFilter || undefined]
+      const pages = await Promise.all(statuses.map((status) => paymentsApi.list({ ...queryParams, status })))
+      return pages.flatMap((r) => r.data.data).sort((a, b) => b.created_at.localeCompare(a.created_at))
+    },
   })
 
   const STAT_STATUSES: Record<NonNullable<StatFilter>, string[]> = {
     completed: ['completed'],
-    pending:   ['pending_approval', 'processing'],
+    pending:   [...AWAITING_STATUSES, 'processing'],
     failed:    ['rejected', 'failed', 'cancelled'],
   }
 
@@ -176,7 +183,7 @@ export function PaymentHistory() {
 
   // Counts always from full data (stat chips stay honest)
   const completedCount = useMemo(() => (data ?? []).filter((p) => p.status === 'completed').length, [data])
-  const pendingCount   = useMemo(() => (data ?? []).filter((p) => ['pending_approval', 'processing'].includes(p.status)).length, [data])
+  const pendingCount   = useMemo(() => (data ?? []).filter((p) => STAT_STATUSES.pending.includes(p.status)).length, [data])
   const failedCount    = useMemo(() => (data ?? []).filter((p) => ['rejected', 'failed', 'cancelled'].includes(p.status)).length, [data])
 
   // List filtered by active stat chip (client-side, instant)

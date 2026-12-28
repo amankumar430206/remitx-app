@@ -1,4 +1,5 @@
 import { type Payment } from '@/api/payments'
+import { statusLabel } from '@/utils/format'
 
 function fmt(amount: string | number, currency: string): string {
   return new Intl.NumberFormat('en-US', {
@@ -14,15 +15,13 @@ function fmtDate(iso: string): string {
   })
 }
 
-function statusLabel(s: string): string {
-  return s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
-}
-
 function statusColor(s: string): string {
   switch (s) {
     case 'completed': case 'approved': return '#10B981'
     case 'processing':                 return '#3B82F6'
-    case 'pending_approval':           return '#F59E0B'
+    case 'pending_approval':
+    case 'pending_compliance':
+    case 'pending_manual_processing':  return '#F59E0B'
     case 'rejected': case 'failed':    return '#EF4444'
     default:                           return '#9CA3AF'
   }

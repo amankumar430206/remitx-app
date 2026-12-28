@@ -42,6 +42,8 @@ export function statusColor(status: string): string {
     case 'completed': return '#10B981'
     case 'approved': return '#10B981'
     case 'pending_approval':
+    case 'pending_compliance':
+    case 'pending_manual_processing':
     case 'pending': return '#F59E0B'
     case 'processing': return '#3B82F6'
     case 'rejected':
@@ -51,7 +53,13 @@ export function statusColor(status: string): string {
   }
 }
 
+const STATUS_LABELS: Record<string, string> = {
+  pending_compliance: 'Compliance Review',
+  pending_manual_processing: 'Manual Processing',
+}
+
 export function statusLabel(status: string): string {
+  if (STATUS_LABELS[status]) return STATUS_LABELS[status]
   return status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
