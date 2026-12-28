@@ -176,6 +176,14 @@ Suggested order: M-02, M-03, M-04, M-05. M-05 touches every file with text, so d
 - Colours come from `useColors()`; API calls go through `src/api/`.
 - `PROJECT_CONTEXT.md` updated if files or patterns changed.
 
+## M-07 Remove the combined balance total
+
+**Web change / Problem.** The web wallet and accounts stats no longer add balances of different currencies into one total.
+**Mobile today.** `src/screens/Accounts/AccountList.tsx` shows a "Total balance" / "Estimated total balance" from `getWalletTotal` (`src/utils/wallet.ts`).
+**Do this.** 1. Remove the total block from `AccountList.tsx`. 2. Delete `getWalletTotal` and the FX rates call if nothing else uses them.
+**Leave alone.** The balance on each account.
+**Done when.** No screen shows one figure summed across accounts.
+
 ## Entry template
 
 ```markdown
