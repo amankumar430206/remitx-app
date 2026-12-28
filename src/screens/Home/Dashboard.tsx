@@ -193,7 +193,7 @@ export function Dashboard() {
 
   const { data: fxRates } = useQuery({
     queryKey: ['fx-rates'],
-    queryFn: () => fxApi.getRates().then((r) => r.data.data),
+    queryFn: () => fxApi.getRates().then((r) => r.data.data.rates),
     staleTime: 60_000,
   })
 

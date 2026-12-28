@@ -17,9 +17,14 @@ export interface FxRate {
   midRate: string
 }
 
+export interface FxRatesResponse {
+  rates: FxRate[]
+  provider: 'zoqq' | 'market'
+}
+
 const fx = {
   getRates: () =>
-    apiClient.get<{ success: boolean; data: FxRate[] }>('/fx/rates'),
+    apiClient.get<{ success: boolean; data: FxRatesResponse }>('/fx/rates'),
   quote: (from: string, to: string, fromAmount: string) =>
     apiClient.post<{ success: boolean; data: FxQuote }>('/fx/quote', { from, to, fromAmount }),
   getQuote: (id: string) =>
