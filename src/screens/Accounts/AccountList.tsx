@@ -8,9 +8,11 @@ import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useQuery } from '@tanstack/react-query'
 import accountsApi, { type Account } from '@/api/accounts'
+import fxApi from '@/api/fx'
 import { useColors, type Colors } from '@/hooks/useColors'
 import { spacing, fontSize, radius, screenPadding } from '@/theme/spacing'
 import { formatMoney, currencyColor } from '@/utils/format'
+import { getWalletTotal } from '@/utils/wallet'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { AccountDetail } from './AccountDetail'
 
@@ -95,9 +97,17 @@ export function AccountList() {
     queryFn: () => accountsApi.list().then((r) => r.data.data),
   })
 
+  const { data: rates, refetch: refetchRates } = useQuery({
+    queryKey: ['fx-rates'],
+    queryFn: () => fxApi.getRates().then((r) => r.data.data.rates),
+    staleTime: 60_000,
+  })
+
+  const refresh = () => { refetch(); refetchRates() }
+
   const totalAccounts = (data ?? []).length
   const activeAccounts = (data ?? []).filter((a) => a.status === 'active').length
-  const totalUsd = (data ?? []).reduce((sum, a) => sum + parseFloat(a.balance ?? '0'), 0)
+  const total = useMemo(() => getWalletTotal(data ?? [], rates ?? []), [data, rates])
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
@@ -111,12 +121,12 @@ export function AccountList() {
         <View style={s.headerRight}>
           {totalAccounts > 0 && (
             <View style={s.totalWrap}>
-              <Text style={s.totalLabel}>Total balance</Text>
-              <Text style={s.totalValue}>${Math.floor(totalUsd).toLocaleString()}</Text>
+              <Text style={s.totalLabel}>{total?.estimated ? 'Estimated total balance' : 'Total balance'}</Text>
+              <Text style={s.totalValue}>{total ? formatMoney(total.amount, total.currency) : '—'}</Text>
             </View>
           )}
           <TouchableOpacity
-            onPress={() => refetch()}
+            onPress={refresh}
             disabled={isRefetching}
             style={s.refreshBtn}
             activeOpacity={0.7}
@@ -131,7 +141,7 @@ export function AccountList() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refetch} tintColor={colors.primary} />}
+        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} tintColor={colors.primary} />}
         contentContainerStyle={s.scroll}
       >
         {(data ?? []).length === 0 && !isLoading ? (
