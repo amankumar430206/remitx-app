@@ -184,6 +184,10 @@ Suggested order: M-02, M-03, M-04, M-05. M-05 touches every file with text, so d
 **Leave alone.** The balance on each account.
 **Done when.** No screen shows one figure summed across accounts.
 
+## Note: paid account opening (2026-12-29)
+
+Web and API now collect account fees by receipt upload (`/account-requests` in `apischema.md`). The mobile app does not create accounts today, so nothing breaks. If it gains that, it must handle `402 PAYMENT_REQUIRED` from `POST /accounts`.
+
 ## Entry template
 
 ```markdown
