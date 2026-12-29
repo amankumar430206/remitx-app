@@ -205,3 +205,5 @@ Web and API now collect account fees by receipt upload (`/account-requests` in `
 Web now saves an unfinished payment as a draft. Mobile (`src/screens/Payments/NewPayment.tsx`) does not.
 Use `PUT/GET/DELETE /payments/drafts/:id` (see `apischema.md`), with a client-generated UUID, and send
 that UUID as `Idempotency-Key` on submit so the server removes the draft. Rates are not stored: refetch on resume.
+The list also holds web's on-behalf and scheduled drafts: show only `kind: "send"`. A mobile scheduled form
+can use `kind: "scheduled"` and pass `draftId` to `POST /scheduled-payments`.
