@@ -2,8 +2,7 @@ import { apiClient } from './client'
 
 export interface KycDocument {
   filename: string
-  type: string
-  path: string
+  type?: string | null
   storedAs?: string
   mimetype?: string
   size?: number
@@ -18,15 +17,20 @@ export interface KycApplication {
   created_at: string
 }
 
+export interface KycStatusData {
+  kycStatus: string
+  application: KycApplication | null
+}
+
 const kycApi = {
   status: () =>
-    apiClient.get<{ success: boolean; data: KycApplication | null }>('/compliance/kyc/status'),
+    apiClient.get<{ success: boolean; data: KycStatusData }>('/compliance/kyc/status'),
 
   initiate: () =>
     apiClient.post<{ success: boolean; data: KycApplication }>('/compliance/kyc/initiate'),
 
   upload: (formData: FormData) =>
-    apiClient.post<{ success: boolean; data: { path: string } }>(
+    apiClient.post<{ success: boolean; data: KycApplication }>(
       '/compliance/kyc/documents', formData,
       { headers: { 'Content-Type': 'multipart/form-data' } }
     ),

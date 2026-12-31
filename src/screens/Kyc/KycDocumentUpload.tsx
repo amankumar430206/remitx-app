@@ -22,7 +22,7 @@ type Route = RouteProp<SettingsStackParamList, 'KycDocumentUpload'>
 const DOC_LABELS: Record<string, string> = {
   passport: 'Passport',
   national_id: 'National ID',
-  address_proof: 'Address Proof',
+  proof_of_address: 'Address Proof',
 }
 
 export function KycDocumentUpload() {
@@ -40,8 +40,13 @@ export function KycDocumentUpload() {
   const submitMutation = useMutation({
     mutationFn: async () => {
       if (!capturedUri) throw new Error('No image captured')
-      const filename = `${docType}_${Date.now()}.jpg`
-      await kycApi.submit([{ filename, type: docType, path: capturedUri }])
+      // Uploading needs an application first; this returns the existing one if there is one
+      await kycApi.initiate()
+      const form = new FormData()
+      // React Native takes a file as { uri, name, type }, which the DOM typings do not cover
+      form.append('document', { uri: capturedUri, name: `${docType}_${Date.now()}.jpg`, type: 'image/jpeg' } as unknown as Blob)
+      form.append('type', docType)
+      await kycApi.upload(form)
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['kyc-status'] })

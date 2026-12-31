@@ -23,7 +23,7 @@ type Nav = NativeStackNavigationProp<SettingsStackParamList>
 const DOC_TYPES = [
   { key: 'passport', label: 'Passport', icon: 'book-outline' as const },
   { key: 'national_id', label: 'National ID', icon: 'card-outline' as const },
-  { key: 'address_proof', label: 'Address Proof', icon: 'home-outline' as const },
+  { key: 'proof_of_address', label: 'Address Proof', icon: 'home-outline' as const },
 ]
 
 export function KycStatus() {
@@ -45,9 +45,12 @@ export function KycStatus() {
     queryFn: () => kycApi.status().then((r) => r.data.data),
   })
 
-  const status = data?.status ?? 'pending'
+  // The application, not the user record, moves to 'submitted' on upload
+  const status = data?.application?.status ?? 'pending'
+  const documents = data?.application?.documents ?? []
   const cfg = STATUS_CONFIG[status] ?? STATUS_CONFIG.pending
-  const canUpload = status === 'pending' || status === 'rejected'
+  // A second document can still be added while the first is under review
+  const canUpload = status !== 'approved'
 
   const handleOpenDoc = async (storedAs: string, filename: string, mimetype?: string) => {
     if (loadingDoc) return
@@ -110,18 +113,18 @@ export function KycStatus() {
               </View>
               <Text style={[styles.heroLabel, { color: cfg.color }]}>{cfg.label}</Text>
               <Text style={styles.heroMessage}>{cfg.message}</Text>
-              {data?.reviewed_at && (
-                <Text style={styles.heroDate}>Reviewed {formatDateTime(data.reviewed_at)}</Text>
+              {data?.application?.reviewed_at && (
+                <Text style={styles.heroDate}>Reviewed {formatDateTime(data.application.reviewed_at)}</Text>
               )}
             </View>
 
             {/* Submitted documents */}
-            {(data?.documents ?? []).length > 0 && (
+            {documents.length > 0 && (
               <>
                 <Text style={styles.sectionLabel}>Submitted documents</Text>
                 <View style={styles.docList}>
-                  {data!.documents.map((doc, i) => {
-                    const isLast = i === data!.documents.length - 1
+                  {documents.map((doc, i) => {
+                    const isLast = i === documents.length - 1
                     const isLoading = loadingDoc === (doc.storedAs ?? doc.filename)
                     return (
                       <View
@@ -133,7 +136,7 @@ export function KycStatus() {
                         </View>
                         <View style={styles.docInfo}>
                           <Text style={styles.docType} numberOfLines={1}>
-                            {doc.type.replace(/_/g, ' ')}
+                            {(doc.type ?? 'document').replace(/_/g, ' ')}
                           </Text>
                           <Text style={styles.docFile} numberOfLines={1}>{doc.filename}</Text>
                         </View>
