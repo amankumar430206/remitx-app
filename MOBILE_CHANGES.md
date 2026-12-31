@@ -200,6 +200,11 @@ Web and API now collect account fees by receipt upload (`/account-requests` in `
 **Done when.** What you can see or measure.
 ```
 
+## Note: client branding (2026-12-31)
+
+No mobile change required. `GET /tenants/theme` now also returns `brandCode`, and an unbranded client's `tenantName`
+is its own name. Branding the mobile login screen by client code is not built.
+
 ## M-08 Save send-payment drafts
 
 Web now saves an unfinished payment as a draft. Mobile (`src/screens/Payments/NewPayment.tsx`) does not.
