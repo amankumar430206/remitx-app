@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
 import DateTimePicker from '@react-native-community/datetimepicker'
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import paymentsApi, { type Payment } from '@/api/payments'
 import { useColors, type Colors } from '@/hooks/useColors'
 import { type PaymentsStackParamList } from '@/navigation/PaymentsStack'
@@ -17,6 +17,7 @@ import { spacing, fontSize, radius, screenPadding } from '@/theme/spacing'
 import { formatMoney, formatTimeAgo, statusColor } from '@/utils/format'
 import { StatusBadge } from '@/components/ui/Badge'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { LoadMoreFooter } from '@/components/ui/LoadMoreFooter'
 import { NewPayment } from './NewPayment'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -152,25 +153,31 @@ export function PaymentHistory() {
   type StatFilter = 'completed' | 'pending' | 'failed' | null
   const [activeStatFilter, setActiveStatFilter] = useState<StatFilter>(null)
 
+  const PAGE_SIZE = 20
+
   // ── Derived filter params ──
   const queryParams = useMemo(() => ({
-    limit: 100,
     from:    dateRange.from ? toIso(dateRange.from) : undefined,
     to:      dateRange.to   ? toIso(dateRange.to)   : undefined,
   }), [dateRange])
 
   const isFiltered = preset !== '30d' || !!statusFilter || !!activeStatFilter
 
-  // ── Query ──
-  const { data, isLoading, refetch } = useQuery({
+  // ── Query (infinite) ──
+  const { data: infiniteData, isLoading, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: ['payments', queryParams, statusFilter],
-    queryFn: async () => {
-      // The API filters by one status at a time, so "Pending" asks for each and merges
+    queryFn: async ({ pageParam }) => {
       const statuses = statusFilter === 'pending' ? AWAITING_STATUSES : [statusFilter || undefined]
-      const pages = await Promise.all(statuses.map((status) => paymentsApi.list({ ...queryParams, status })))
-      return pages.flatMap((r) => r.data.data).sort((a, b) => b.created_at.localeCompare(a.created_at))
+      const results = await Promise.all(statuses.map((status) => paymentsApi.list({ ...queryParams, status, page: pageParam, limit: PAGE_SIZE })))
+      const items = results.flatMap((r) => r.data.data).sort((a, b) => b.created_at.localeCompare(a.created_at))
+      const maxTotalPages = Math.max(...results.map(r => Math.ceil(r.data.meta.total / PAGE_SIZE)), 0)
+      return { items, page: pageParam as number, totalPages: maxTotalPages }
     },
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined,
   })
+
+  const data = useMemo(() => infiniteData?.pages.flatMap(p => p.items) ?? [], [infiniteData])
 
   const STAT_STATUSES: Record<NonNullable<StatFilter>, string[]> = {
     completed: ['completed'],
@@ -362,6 +369,9 @@ export function PaymentHistory() {
               </View>
             </View>
           ))
+        )}
+        {sections.length > 0 && (
+          <LoadMoreFooter hasMore={!!hasNextPage} isFetching={isFetchingNextPage} onLoadMore={fetchNextPage} />
         )}
       </ScrollView>
 

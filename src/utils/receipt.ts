@@ -1,6 +1,13 @@
 import { type Payment } from '@/api/payments'
 import { statusLabel } from '@/utils/format'
 
+export interface ReceiptBrand {
+  name: string
+  tagline?: string
+}
+
+const DEFAULT_BRAND: ReceiptBrand = { name: 'RemitX', tagline: 'International Payment Platform' }
+
 function fmt(amount: string | number, currency: string): string {
   return new Intl.NumberFormat('en-US', {
     style: 'currency', currency,
@@ -27,7 +34,7 @@ function statusColor(s: string): string {
   }
 }
 
-export function buildReceiptHtml(p: Payment): string {
+export function buildReceiptHtml(p: Payment, brand: ReceiptBrand = DEFAULT_BRAND): string {
   const sc = statusColor(p.status)
   const hasFee = parseFloat(p.fee_amount) > 0
   const totalDebit = parseFloat(p.source_amount) + parseFloat(p.fee_amount)
@@ -74,7 +81,7 @@ export function buildReceiptHtml(p: Payment): string {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>RemitX Payment Receipt</title>
+<title>${brand.name} Payment Receipt</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -192,8 +199,8 @@ export function buildReceiptHtml(p: Payment): string {
   <div class="header">
     <div class="logo"><span class="logo-arrow">⇄</span></div>
     <div class="brand">
-      <div class="brand-name">RemitX</div>
-      <div class="brand-sub">International Payment Platform</div>
+      <div class="brand-name">${brand.name}</div>
+      <div class="brand-sub">${brand.tagline ?? 'International Payment Platform'}</div>
     </div>
     <div class="receipt-label">Receipt</div>
   </div>
@@ -220,7 +227,7 @@ export function buildReceiptHtml(p: Payment): string {
   </div>
 
   <div class="footer">
-    <p>This is an official payment receipt issued by <strong>RemitX</strong>.<br/>
+    <p>This is an official payment receipt issued by <strong>${brand.name}</strong>.<br/>
     Please retain for your records.</p>
     <div class="generated">Generated on ${now}</div>
   </div>

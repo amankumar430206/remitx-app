@@ -5,7 +5,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import accountsApi, { type Account, type LedgerEntry } from '@/api/accounts'
 import { useAuthStore } from '@/stores/authStore'
 import { useAlert } from '@/hooks/useAlert'
@@ -15,6 +15,7 @@ import { useColors, type Colors } from '@/hooks/useColors'
 import { spacing, fontSize, radius, screenPadding } from '@/theme/spacing'
 import { formatMoney, formatDateTime } from '@/utils/format'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { LoadMoreFooter } from '@/components/ui/LoadMoreFooter'
 
 const ADMIN_ROLES = new Set(['super_admin', 'client_admin'])
 
@@ -39,10 +40,28 @@ export function AccountDetail({ account, onClose }: Props) {
     queryFn: () => accountsApi.get(account.id).then((r) => r.data.data),
   })
 
-  const { data, isLoading, isRefetching: isRefetchingLedger, refetch: refetchLedger } = useQuery({
+  const LEDGER_PAGE_SIZE = 20
+
+  const {
+    data: infiniteLedger,
+    isLoading,
+    isRefetching: isRefetchingLedger,
+    refetch: refetchLedger,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
     queryKey: ['ledger', account.id],
-    queryFn: () => accountsApi.ledger(account.id, { limit: 50 }).then((r) => r.data.data),
+    queryFn: ({ pageParam }) => accountsApi.ledger(account.id, { page: pageParam, limit: LEDGER_PAGE_SIZE }).then(r => ({
+      items: r.data.data,
+      page: pageParam as number,
+      totalPages: Math.ceil(r.data.meta.total / LEDGER_PAGE_SIZE),
+    })),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined,
   })
+
+  const data = useMemo(() => infiniteLedger?.pages.flatMap(p => p.items) ?? [], [infiniteLedger])
 
   const adjustMutation = useMutation({
     mutationFn: (payload: { type: 'credit' | 'debit'; amount: string; description: string }) =>
@@ -148,12 +167,15 @@ export function AccountDetail({ account, onClose }: Props) {
       <Text style={s.sectionLabel}>Transaction history</Text>
 
       <FlatList
-        data={data ?? []}
+        data={data}
         keyExtractor={(i) => i.id}
         renderItem={renderEntry}
         refreshControl={<RefreshControl refreshing={isLoading || isRefetching} onRefresh={refetch} tintColor={colors.primary} />}
         contentContainerStyle={s.list}
         ItemSeparatorComponent={() => <View style={s.sep} />}
+        onEndReached={() => { if (hasNextPage && !isFetchingNextPage) fetchNextPage() }}
+        onEndReachedThreshold={0.3}
+        ListFooterComponent={<LoadMoreFooter hasMore={!!hasNextPage} isFetching={isFetchingNextPage} onLoadMore={fetchNextPage} />}
         ListEmptyComponent={
           !isLoading ? <EmptyState icon="receipt-outline" title="No transactions" subtitle="No ledger entries for this account" /> : null
         }

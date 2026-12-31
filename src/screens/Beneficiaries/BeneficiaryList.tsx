@@ -7,12 +7,13 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useNavigation } from '@react-navigation/native'
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import beneficiariesApi from '@/api/beneficiaries'
 import { useColors, type Colors } from '@/hooks/useColors'
 import { spacing, fontSize, radius, screenPadding } from '@/theme/spacing'
 import { currencyColor } from '@/utils/format'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { LoadMoreFooter } from '@/components/ui/LoadMoreFooter'
 import { type SettingsStackParamList } from '@/navigation/SettingsStack'
 
 type Nav = NativeStackNavigationProp<SettingsStackParamList>
@@ -40,12 +41,22 @@ export function BeneficiaryList() {
   const [search, setSearch]         = useState('')
   const [screening, setScreening]   = useState<ScreeningFilter>('')
 
-  const { data, isLoading, refetch } = useQuery({
+  const PAGE_SIZE = 20
+
+  const { data: infiniteData, isLoading, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: ['beneficiaries'],
-    queryFn: () => beneficiariesApi.list({ limit: 100 }).then((r) => r.data.data),
+    queryFn: ({ pageParam }) => beneficiariesApi.list({ page: pageParam, limit: PAGE_SIZE }).then(r => ({
+      items: r.data.data,
+      page: pageParam as number,
+      totalPages: Math.ceil(r.data.meta.total / PAGE_SIZE),
+    })),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined,
   })
 
-  const filtered = (data ?? []).filter((b) => {
+  const data = useMemo(() => infiniteData?.pages.flatMap(p => p.items) ?? [], [infiniteData])
+
+  const filtered = data.filter((b) => {
     const matchSearch = !search
       || b.name.toLowerCase().includes(search.toLowerCase())
       || b.currency.toLowerCase().includes(search.toLowerCase())
@@ -191,6 +202,7 @@ export function BeneficiaryList() {
               <Text style={s.addRowText}>Add new beneficiary</Text>
               <Ionicons name="chevron-forward" size={16} color={colors.primary + '80'} />
             </TouchableOpacity>
+            <LoadMoreFooter hasMore={!!hasNextPage} isFetching={isFetchingNextPage} onLoadMore={fetchNextPage} />
           </>
         )}
       </ScrollView>

@@ -5,12 +5,13 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import notificationsApi, { type AppNotification } from '@/api/notifications'
 import { useColors, type Colors } from '@/hooks/useColors'
 import { spacing, fontSize, radius, screenPadding } from '@/theme/spacing'
 import { formatTimeAgo } from '@/utils/format'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { LoadMoreFooter } from '@/components/ui/LoadMoreFooter'
 
 // Semantic colors — theme-independent
 const NOTIF_ICONS: Record<string, { icon: keyof typeof Ionicons.glyphMap; color: string }> = {
@@ -28,10 +29,20 @@ export function Notifications({ onClose }: Props) {
   const colors = useColors()
   const s = useMemo(() => createStyles(colors), [colors])
 
-  const { data, isLoading, refetch } = useQuery({
+  const PAGE_SIZE = 20
+
+  const { data: infiniteData, isLoading, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: ['notifications'],
-    queryFn: () => notificationsApi.list({ limit: 50 }).then((r) => r.data.data),
+    queryFn: ({ pageParam }) => notificationsApi.list({ page: pageParam, limit: PAGE_SIZE }).then(r => ({
+      items: r.data.data,
+      page: pageParam as number,
+      totalPages: Math.ceil(r.data.meta.total / PAGE_SIZE),
+    })),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined,
   })
+
+  const data = useMemo(() => infiniteData?.pages.flatMap(p => p.items) ?? [], [infiniteData])
 
   const markReadMutation = useMutation({
     mutationFn: (id: string) => notificationsApi.markRead(id),
@@ -43,8 +54,8 @@ export function Notifications({ onClose }: Props) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['notifications'] }),
   })
 
-  const unreadCount = (data ?? []).filter((n) => !n.read_at).length
-  const notifications = data ?? []
+  const unreadCount = data.filter((n) => !n.read_at).length
+  const notifications = data
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
@@ -78,34 +89,37 @@ export function Notifications({ onClose }: Props) {
           {notifications.length === 0 ? (
             <EmptyState icon="notifications-off-outline" title="No notifications" subtitle="You're all caught up" />
           ) : (
-            <View style={s.group}>
-              {notifications.map((item, idx) => {
-                const isUnread = !item.read_at
-                const isLast = idx === notifications.length - 1
-                const cfg = NOTIF_ICONS[item.type] ?? { icon: 'notifications-outline' as const, color: colors.textMuted }
-                return (
-                  <TouchableOpacity
-                    key={item.id}
-                    style={[s.row, !isLast && s.rowBorder, isUnread && s.rowUnread]}
-                    onPress={() => { if (isUnread) markReadMutation.mutate(item.id) }}
-                    activeOpacity={0.65}
-                  >
-                    {isUnread && <View style={[s.accentBar, { backgroundColor: colors.primary }]} />}
-                    <View style={[s.rowIcon, { backgroundColor: cfg.color + '22' }]}>
-                      <Ionicons name={cfg.icon} size={19} color={cfg.color} />
-                    </View>
-                    <View style={s.rowMeta}>
-                      <View style={s.titleRow}>
-                        <Text style={[s.rowTitle, isUnread && s.rowTitleUnread]} numberOfLines={1}>{item.title}</Text>
-                        {isUnread && <View style={s.unreadDot} />}
+            <>
+              <View style={s.group}>
+                {notifications.map((item, idx) => {
+                  const isUnread = !item.read_at
+                  const isLast = idx === notifications.length - 1
+                  const cfg = NOTIF_ICONS[item.type] ?? { icon: 'notifications-outline' as const, color: colors.textMuted }
+                  return (
+                    <TouchableOpacity
+                      key={item.id}
+                      style={[s.row, !isLast && s.rowBorder, isUnread && s.rowUnread]}
+                      onPress={() => { if (isUnread) markReadMutation.mutate(item.id) }}
+                      activeOpacity={0.65}
+                    >
+                      {isUnread && <View style={[s.accentBar, { backgroundColor: colors.primary }]} />}
+                      <View style={[s.rowIcon, { backgroundColor: cfg.color + '22' }]}>
+                        <Ionicons name={cfg.icon} size={19} color={cfg.color} />
                       </View>
-                      <Text style={s.rowBody} numberOfLines={2}>{item.body}</Text>
-                      <Text style={s.rowTime}>{formatTimeAgo(item.created_at)}</Text>
-                    </View>
-                  </TouchableOpacity>
-                )
-              })}
-            </View>
+                      <View style={s.rowMeta}>
+                        <View style={s.titleRow}>
+                          <Text style={[s.rowTitle, isUnread && s.rowTitleUnread]} numberOfLines={1}>{item.title}</Text>
+                          {isUnread && <View style={s.unreadDot} />}
+                        </View>
+                        <Text style={s.rowBody} numberOfLines={2}>{item.body}</Text>
+                        <Text style={s.rowTime}>{formatTimeAgo(item.created_at)}</Text>
+                      </View>
+                    </TouchableOpacity>
+                  )
+                })}
+              </View>
+              <LoadMoreFooter hasMore={!!hasNextPage} isFetching={isFetchingNextPage} onLoadMore={fetchNextPage} />
+            </>
           )}
         </ScrollView>
       )}
