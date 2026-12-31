@@ -212,3 +212,6 @@ Use `PUT/GET/DELETE /payments/drafts/:id` (see `apischema.md`), with a client-ge
 that UUID as `Idempotency-Key` on submit so the server removes the draft. Rates are not stored: refetch on resume.
 The list also holds web's on-behalf and scheduled drafts: show only `kind: "send"`. A mobile scheduled form
 can use `kind: "scheduled"` and pass `draftId` to `POST /scheduled-payments`.
+
+## AI assistant off by default (2026-12-31)
+- Web hides the assistant unless the `ai_assistant` flag is on. Mobile now does the same: Profile shows the Tools section only when `GET /tenants/feature-flags` returns `ai_assistant: true`.

@@ -16,6 +16,7 @@ import { spacing, fontSize, radius, screenPadding } from '@/theme/spacing'
 import { type SettingsStackParamList } from '@/navigation/SettingsStack'
 import Constants from 'expo-constants'
 import { useAlert } from '@/hooks/useAlert'
+import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 
 type Nav = NativeStackNavigationProp<SettingsStackParamList>
 
@@ -77,6 +78,7 @@ export function Profile() {
   const themeMode = useThemeStore((st) => st.mode)
   const setThemeMode = useThemeStore((st) => st.setMode)
   const [notifEnabled, setNotifEnabled] = useState(true)
+  const assistantOn = useFeatureFlag('ai_assistant')
 
   const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(' ') || user?.email || 'User'
   const initials = ((user?.first_name?.[0] ?? '') + (user?.last_name?.[0] ?? user?.email?.[0] ?? '')).toUpperCase() || 'U'
@@ -152,17 +154,21 @@ export function Profile() {
         </View>
 
         {/* Tools */}
-        <Text style={s.sectionLabel}>Tools</Text>
-        <View style={s.group}>
-          <SettingsRow
-            icon="sparkles-outline"
-            iconBg="#8B5CF630"
-            label="AI Assistant"
-            subtitle="Ask questions about payments & FX"
-            onPress={() => nav.navigate('AIAssistant')}
-            isLast
-          />
-        </View>
+        {assistantOn && (
+          <>
+            <Text style={s.sectionLabel}>Tools</Text>
+            <View style={s.group}>
+              <SettingsRow
+                icon="sparkles-outline"
+                iconBg="#8B5CF630"
+                label="AI Assistant"
+                subtitle="Ask questions about payments & FX"
+                onPress={() => nav.navigate('AIAssistant')}
+                isLast
+              />
+            </View>
+          </>
+        )}
 
         {/* Preferences */}
         <Text style={s.sectionLabel}>Preferences</Text>
